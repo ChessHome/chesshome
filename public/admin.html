@@ -16,13 +16,12 @@
 #admin-content .tab-btn.on{background:var(--accent)!important;color:#14161c!important;border-color:var(--accent)!important}
 #admin-content .tab-btn:focus-visible,.hm button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #admin-content [id^="panel-"]{margin-top:18px}
-.hm-hero{padding:30px;border:1px solid var(--border);border-radius:20px;background:repeating-conic-gradient(#ffffff08 0 25%,transparent 0 50%) 100% 0/64px 64px,var(--bg-card)}
-.hm-hero h2{margin:0 0 8px;font-size:clamp(24px,4vw,36px);overflow-wrap:anywhere}.hm-hero p{margin:0 0 16px;color:var(--text-secondary);font-size:16px;line-height:1.5}
-.hm h3{margin:28px 0 12px}
-.hm-now{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:18px}.hm-now b{display:block;font-size:28px;color:var(--accent)}
-.hm-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:2px 24px}
-.hm-guide button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text-secondary);padding:12px 4px;font:inherit;line-height:1.45;cursor:pointer}
-.hm-guide button:hover{border-color:var(--accent)}.hm-guide b{display:block;color:var(--text-primary);margin-bottom:2px}
+.hm{max-width:760px;margin:0 auto;text-align:center}
+.hm-hello{display:flex;justify-content:center;align-items:center;gap:12px;padding:72px 0 56px;margin:0;font:400 clamp(26px,4vw,38px)/1.25 Georgia,'Times New Roman',serif;letter-spacing:-.01em;overflow-wrap:anywhere}
+.hm-hello i{font-style:normal;color:#d97757}
+.hm>p{color:var(--text-secondary)}
+.hm-now{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 40px;margin:24px 0 40px;color:var(--text-muted)}.hm-now b{display:block;font:400 30px Georgia,serif;color:var(--text-primary)}
+.hm a{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -88,17 +87,10 @@
 
       <!-- Вкладка: Дашборд -->
       <div id="panel-home" class="hm">
-        <div class="hm-hero">
-          <h2 id="hm-hello">Добро пожаловать</h2>
-          <p id="hm-phrase"></p>
-          <button class="btn btn-ghost btn-sm" onclick="homeGreet()">Другая фраза</button>
-        </div>
-        <h3>Что сейчас происходит</h3>
+        <h2 class="hm-hello"><i aria-hidden="true">♞</i><span id="hm-hello"></span></h2>
         <p id="hm-summary">Загружаю…</p>
         <div class="hm-now" id="hm-now"></div>
-        <h3>Куда нажимать</h3>
-        <p>Новичку: сначала проверь жалобы и обращения. Перед баном открой досье игрока и посмотри, что он делал. Сообщение «всем» и бан по IP используй осторожно: они задевают многих.</p>
-        <div class="hm-guide" id="hm-guide"></div>
+        <a href="/admin-guide.html">Руководство для админов</a>
       </div>
       <div id="panel-dashboard" style="display:none">
         <div id="dash-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px">
@@ -528,20 +520,14 @@ const SITE_OWNERS = ['chesshome', 'marina64'];
 function isOwner() { return !!currentUser && SITE_OWNERS.includes(String(currentUser.username || '').toLowerCase()); }
 // ─── ГЛАВНАЯ ──────────────────────────────────────────────────
 const HOME_PHRASES = [
-  'Пора отправить кого-то в бан!', 'Доска чиста? Сейчас проверим.', 'Читеры сами себя не поймают.',
-  'Ход за администрацией.', 'Конь ходит буквой Г, а модератор куда хочет.', 'Сначала досье, потом молоток.',
-  'Жалобы ждут. Они очень терпеливые.', 'Сегодня отличный день, чтобы никого не забанить зря.',
-  'Кто-то опять подставил ферзя и пошёл ругаться в чат.', 'Власть над шестьюдесятью четырьмя полями в твоих руках.'
+  'Снова за дело, {n}', '{h}, {n}', 'Пора отправить кого-то в бан, {n}!', 'Читеры заждались, {n}',
+  'Ваш ход, {n}', 'Доска ждёт порядка, {n}', 'Что сегодня разбираем, {n}?', 'С возвращением, {n}'
 ];
-let homeLast = -1;
 function homeGreet() {
   const h = new Date().getHours();
   const hello = h < 5 ? 'Не спится' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
-  let i;
-  do { i = Math.floor(Math.random() * HOME_PHRASES.length); } while (i === homeLast);
-  homeLast = i;
-  document.getElementById('hm-hello').textContent = hello + ', ' + currentUser.username;
-  document.getElementById('hm-phrase').textContent = HOME_PHRASES[i];
+  const phrase = HOME_PHRASES[Math.floor(Math.random() * HOME_PHRASES.length)];
+  document.getElementById('hm-hello').textContent = phrase.replace('{h}', hello).replace('{n}', currentUser.username);
 }
 async function loadHome() {
   const sum = document.getElementById('hm-summary'), now = document.getElementById('hm-now');
@@ -559,30 +545,6 @@ async function loadHome() {
     }));
   } catch (e) { sum.textContent = 'Не удалось загрузить сводку: ' + e.message + '. Открой «Главную» ещё раз.'; }
 }
-function homeGuide() {
-  const items = [
-    ['dashboard', 'Дашборд', 'Графики регистраций и партий, общие цифры.'],
-    ['users', 'Пользователи', 'Найти игрока, выдать роль, VIP, значок, забанить.'],
-    ['reports', 'Жалобы', 'Что прислали игроки. Разбирай новые первыми.'],
-    ['automod', 'Автомодерация', 'То, что система пометила сама. Проверь перед наказанием.'],
-    ['appeals', 'Обращения', 'Письма и апелляции: прочитай и ответь.'],
-    ['chat', 'Чат', 'Общий чат: удалить сообщения, выдать мут.'],
-    ['puzzles', 'Задачи', 'Добавление и правка шахматных задач.'],
-    ['broadcast', 'Сообщения', 'Системное письмо одному игроку или всем.'],
-    ['dms', 'Переписки', 'Просмотр личных сообщений, только для владельцев.'],
-    ['twinks', 'Твинки', 'Похожие аккаунты. Совпадение ещё не доказательство.'],
-    ['cockpit', 'Кабина', 'Живая лента действий и состояние сервера.'],
-    ['logs', 'Логи админов', 'Кто из админов что сделал.']
-  ];
-  document.getElementById('hm-guide').replaceChildren(...items.map(([id, name, text]) => {
-    const el = document.createElement('button'), b = document.createElement('b');
-    b.textContent = name;
-    el.append(b, text);
-    el.onclick = () => switchTab('tab-' + id);
-    return el;
-  }));
-}
-
 async function adminInit() {
   await initHeader();
   if (!currentUser || currentUser.role !== 'admin') {
@@ -592,7 +554,6 @@ async function adminInit() {
   document.getElementById('admin-content').style.display = '';
   if (!isOwner()) lockDmTab();
   homeGreet();
-  homeGuide();
   loadHome();
   loadReportsBadge();
   loadAppealsBadge();
