@@ -208,3 +208,10 @@ if (typeof window !== 'undefined') {
   window.formatTime = formatTime;
   window.formatDay = formatDay;
 }
+
+// админ-инструменты: сам скрипт проверяет права и у обычных игроков ничего не рисует
+addEventListener('DOMContentLoaded', function () {
+  const s = document.createElement('script');
+  s.src = '/js/admin-tools.js?v=1';
+  document.body.appendChild(s);
+});

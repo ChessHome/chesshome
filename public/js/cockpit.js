@@ -9,14 +9,15 @@
   .ck-scroll{max-height:280px;overflow:auto}.ck table{width:100%;border-collapse:collapse}
   .ck td,.ck th{padding:2px 6px;border-bottom:1px solid #222a32;text-align:left;white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis}
   .ck-gauges{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:12px}
-  .ck-dial{width:104px;height:104px;border-radius:50%;display:grid;place-content:center;text-align:center;border:5px solid #38424d;background:conic-gradient(var(--g) calc(var(--v)*1%),#0d1014 0);box-shadow:inset 0 0 0 36px #0d1014}
+  .ck-dial{width:104px;height:104px;border-radius:50%;display:grid;place-content:center;text-align:center;border:5px solid #38424d;background:conic-gradient(var(--g) calc(var(--v)*1%),#0d1014 0);position:relative;isolation:isolate}
+  .ck-dial::before{content:'';position:absolute;inset:3px;border-radius:50%;background:#0d1014;z-index:-1}
   .ck-dial b{font-size:22px;color:var(--g)}
   .ck button,.ck input{background:#222a32;color:#cfe3d8;border:1px solid #4a5662;border-radius:5px;padding:6px 10px;margin:3px;font:inherit;cursor:pointer}
   .ck button.on{background:var(--a);color:#000}.ck .red{background:#8c1d1d;color:#fff}
   .ck-bar{height:8px;background:var(--g)}.ck.alarm{animation:ckal .5s infinite alternate}
   @keyframes ckal{to{border-color:#e02424}} @media(prefers-reduced-motion:reduce){.ck.alarm{animation:none;border-color:#e02424}}`;
   let root, data, timer, paused = false, filter = '', boxes = {};
-  const cell = (v) => v && typeof v === 'object' ? JSON.stringify(v) : String(v ?? '—');
+  const cell = (v) => /^\d{4}-\d\d-\d\dT/.test(v) ? new Date(v).toLocaleString('ru') : v && typeof v === 'object' ? JSON.stringify(v) : String(v ?? '—');
 
   function box(title, wide) {
     const b = $('div', 'ck-box' + (wide ? ' ck-wide' : '')), body = $('div', 'ck-scroll');
@@ -56,26 +57,15 @@
   }
 
   function controls() {
-    const c = $('div', 'ck-box ck-wide'), user = $('input'), search = $('input'), msg = $('input');
-    user.placeholder = 'ник игрока'; search.placeholder = 'поиск по ленте'; msg.placeholder = 'текст всем игрокам';
+    const c = $('div', 'ck-box ck-wide'), search = $('input');
+    search.placeholder = 'поиск по ленте';
     search.oninput = () => { filter = search.value.toLowerCase(); data && draw(); };
-    const btn = (label, fn, cls) => { const b = $('button', cls, label); b.onclick = () => fn(b); c.append(b); };
-    const act = (path, body, question) => async () => {
-      if (!confirm(question())) return;
-      try { await apiPost(path, body()); boxes.status.textContent = 'Выполнено'; } catch (e) { boxes.status.textContent = e.message; }
-    };
-    c.append($('h4', '', 'Пульт'), user);
-    [['Бан', 'ban'], ['Разбан', 'unban'], ['Теневой бан', 'shadowban'], ['Снять теневой', 'unshadowban'], ['Бан по IP', 'ipban'], ['Полный разбан', 'unban-full']]
-      .forEach(([label, path]) => btn(label, act('/admin/' + path, () => ({ username: user.value.trim() }), () => label + ': ' + user.value + '?'), path.includes('un') ? '' : 'red'));
-    c.append($('br'), msg);
-    btn('Отправить всем', act('/admin/system-message', () => ({ to: 'all', text: msg.value }), () => 'Отправить сообщение ВСЕМ?'), 'red');
-    c.append($('br'), search);
-    btn('Стоп-кадр', (b) => { paused = !paused; b.classList.toggle('on', paused); });
+    const btn = (label, fn) => { const x = $('button', '', label); x.onclick = () => fn(x); c.append(x); };
+    c.append(search);
+    btn('Стоп-кадр', (x) => { paused = !paused; x.classList.toggle('on', paused); });
     btn('Обновить', refresh);
     btn('Скачать всё (JSON)', () => { const a = $('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)])); a.download = 'cockpit.json'; a.click(); });
-    // совершенно бесполезные тумблеры
-    ['Шасси', 'Закрылки', 'Автопилот', 'Обогрев коня', 'Форсаж ферзя', 'Кофе капитану'].forEach(n => btn(n, (b) => { b.classList.toggle('on'); boxes.status.textContent = n + (b.classList.contains('on') ? ': включено' : ': выключено'); }));
-    boxes.status = $('div', '', 'Прогрев двигателей…'); c.append(boxes.status);
+    boxes.status = $('div', '', 'Действия с игроками: кнопка 🛠 внизу справа'); c.append(boxes.status);
     return c;
   }
 

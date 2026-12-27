@@ -21,6 +21,21 @@ const since = "FROM audit_events WHERE ts > now() - interval '24 hours'";
 const top = (col) => q(`SELECT ${col} AS key, COUNT(*)::int AS n ${since} AND ${col} IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 15`);
 
 module.exports = function register(app) {
+  app.get('/api/admin/cockpit/me', authMiddleware, async (req, res) => {
+    await requireAdmin(req, res, async () => res.json({ admin: true }));
+  });
+
+  app.get('/api/admin/cockpit/user/:name', authMiddleware, async (req, res) => {
+    await requireAdmin(req, res, async () => {
+      const name = String(req.params.name).toLowerCase();
+      const [events, signals] = await Promise.all([
+        db('SELECT ts, type, actor, target, ip FROM audit_events WHERE actor=$1 OR target=$1 ORDER BY id DESC LIMIT 50', [name]),
+        db('SELECT kind, value, hits, last_seen FROM user_signals WHERE username=$1 ORDER BY last_seen DESC LIMIT 30', [name]),
+      ]);
+      res.json({ events: events.rows, signals: signals.rows });
+    });
+  });
+
   app.get('/api/admin/cockpit', authMiddleware, async (req, res) => {
     await requireAdmin(req, res, async () => {
       let disk = '—';
