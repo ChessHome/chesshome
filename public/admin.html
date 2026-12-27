@@ -4,6 +4,7 @@
 <script src="/js/utils.js"></script>
 <script src="/js/api.js"></script>
 <script src="/js/toast.js"></script>
+<script src="/js/cockpit.js?v=1" defer></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Панель Admin — Chess Home</title>
@@ -66,6 +67,7 @@
         <button class="tab-btn"        id="tab-broadcast" onclick="switchTab('tab-broadcast')" style="padding:10px 20px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-secondary);cursor:pointer;font-size:14px">📨 Сообщения</button>
         <button class="tab-btn"        id="tab-dms"       onclick="switchTab('tab-dms')"       style="padding:10px 20px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-secondary);cursor:pointer;font-size:14px">🔒 Переписки</button>
         <button class="tab-btn"        id="tab-twinks"    onclick="switchTab('tab-twinks')"    style="padding:10px 20px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-secondary);cursor:pointer;font-size:14px">🕵 Твинки</button>
+        <button class="tab-btn" id="tab-cockpit" onclick="switchTab('tab-cockpit')" style="padding:10px 20px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-secondary);cursor:pointer;font-size:14px">✈️ Кабина</button>
         <button class="tab-btn"        id="tab-logs"      onclick="switchTab('tab-logs')"      style="padding:10px 20px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-secondary);cursor:pointer;font-size:14px">📜 Логи админов</button>
       </div>
 
@@ -342,6 +344,7 @@
       </div>
 
       <!-- Вкладка: Общий лог действий администраторов -->
+      <div id="panel-cockpit" style="display:none"></div>
       <div id="panel-logs" style="display:none">
         <div class="settings-section" style="margin-bottom:16px">
           <div class="settings-title">📜 Лог действий администраторов</div>
@@ -527,7 +530,7 @@ function lockDmTab() {
 }
 
 function switchTab(tab) {
-  ['tab-dashboard','tab-users','tab-reports','tab-automod','tab-appeals','tab-chat','tab-puzzles','tab-broadcast','tab-dms','tab-twinks','tab-logs'].forEach(t => {
+  ['tab-dashboard','tab-users','tab-reports','tab-automod','tab-appeals','tab-chat','tab-puzzles','tab-broadcast','tab-dms','tab-twinks','tab-logs','tab-cockpit'].forEach(t => {
     const btn = document.getElementById(t);
     const panel = document.getElementById('panel-' + t.replace('tab-',''));
     if (t === tab) {
@@ -552,6 +555,7 @@ function switchTab(tab) {
   if (tab === 'tab-dms' && isOwner()) loadDmAudit();
   if (tab === 'tab-twinks') loadTwinks();
   if (tab === 'tab-logs') loadAdminLogs();
+  if (tab === 'tab-cockpit') loadCockpit();
 }
 
 // ─── ДАШБОРД ──────────────────────────────────────────────────

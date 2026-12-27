@@ -56,6 +56,7 @@ require('./reports')(app);            // жалобы
 require('./appeals')(app);            // апелляции
 require('./tournaments')(app);        // турниры
 require('./dm')(app);                 // личные сообщения
+require('./cockpit')(app);            // вкладка «Кабина»
 require('./admin-diagnostics')(app);  // системные сообщения/аудит ЛС/логи/дашборд
 // forum, follow, news, durka, stats, quests, users, dev-diary — ПЕРЕНЕСЕНЫ В GO
 // (go-service/internal/api/*, роутинг — nginx-go-location.conf). Их API
