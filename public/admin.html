@@ -10,6 +10,20 @@
   <title>Панель Admin — Chess Home</title>
   <link rel="stylesheet" href="/css/main.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♚</text></svg>">
+<style>
+#admin-content .tab-btn{border:1px solid var(--border)!important;border-radius:999px;padding:8px 15px!important;background:var(--bg-card)!important;transition:border-color .15s}
+#admin-content .tab-btn:hover{border-color:var(--accent)!important}
+#admin-content .tab-btn.on{background:var(--accent)!important;color:#14161c!important;border-color:var(--accent)!important}
+#admin-content .tab-btn:focus-visible,.hm button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#admin-content [id^="panel-"]{margin-top:18px}
+.hm-hero{padding:30px;border:1px solid var(--border);border-radius:20px;background:repeating-conic-gradient(#ffffff08 0 25%,transparent 0 50%) 100% 0/64px 64px,var(--bg-card)}
+.hm-hero h2{margin:0 0 8px;font-size:clamp(24px,4vw,36px);overflow-wrap:anywhere}.hm-hero p{margin:0 0 16px;color:var(--text-secondary);font-size:16px;line-height:1.5}
+.hm h3{margin:28px 0 12px}
+.hm-now{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:18px}.hm-now b{display:block;font-size:28px;color:var(--accent)}
+.hm-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:2px 24px}
+.hm-guide button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text-secondary);padding:12px 4px;font:inherit;line-height:1.45;cursor:pointer}
+.hm-guide button:hover{border-color:var(--accent)}.hm-guide b{display:block;color:var(--text-primary);margin-bottom:2px}
+</style>
 </head>
 <body>
 <header id="header">
@@ -57,7 +71,8 @@
 
       <!-- Вкладки -->
       <div style="display:flex;gap:4px;margin-bottom:24px;border-bottom:1px solid var(--border);padding-bottom:0;flex-wrap:wrap">
-        <button class="tab-btn active" id="tab-dashboard" onclick="switchTab('tab-dashboard')" style="padding:10px 20px;background:none;border:none;border-bottom:2px solid var(--accent);color:var(--accent);font-weight:700;cursor:pointer;font-size:14px">📊 Дашборд</button>
+        <button class="tab-btn on" id="tab-home" onclick="switchTab('tab-home')" style="cursor:pointer">🏠 Главная</button>
+        <button class="tab-btn" id="tab-dashboard" onclick="switchTab('tab-dashboard')" style="padding:10px 20px;background:none;border:none;border-bottom:2px solid var(--accent);color:var(--accent);font-weight:700;cursor:pointer;font-size:14px">📊 Дашборд</button>
         <button class="tab-btn"        id="tab-users"   onclick="switchTab('tab-users')"   style="padding:10px 20px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-secondary);cursor:pointer;font-size:14px">👥 Пользователи</button>
         <button class="tab-btn"        id="tab-reports" onclick="switchTab('tab-reports')" style="padding:10px 20px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-secondary);cursor:pointer;font-size:14px">🚩 Жалобы</button>
         <button class="tab-btn"        id="tab-automod" onclick="switchTab('tab-automod')" style="padding:10px 20px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-secondary);cursor:pointer;font-size:14px">🤖 Автомодерация</button>
@@ -72,7 +87,20 @@
       </div>
 
       <!-- Вкладка: Дашборд -->
-      <div id="panel-dashboard">
+      <div id="panel-home" class="hm">
+        <div class="hm-hero">
+          <h2 id="hm-hello">Добро пожаловать</h2>
+          <p id="hm-phrase"></p>
+          <button class="btn btn-ghost btn-sm" onclick="homeGreet()">Другая фраза</button>
+        </div>
+        <h3>Что сейчас происходит</h3>
+        <p id="hm-summary">Загружаю…</p>
+        <div class="hm-now" id="hm-now"></div>
+        <h3>Куда нажимать</h3>
+        <p>Новичку: сначала проверь жалобы и обращения. Перед баном открой досье игрока и посмотри, что он делал. Сообщение «всем» и бан по IP используй осторожно: они задевают многих.</p>
+        <div class="hm-guide" id="hm-guide"></div>
+      </div>
+      <div id="panel-dashboard" style="display:none">
         <div id="dash-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px">
           <div style="text-align:center;padding:40px;grid-column:1/-1"><div class="spinner" style="margin:0 auto"></div></div>
         </div>
@@ -498,6 +526,63 @@ const REASON_LABELS = {cheat:'🤖 Читы/движок', abuse:'🤬 Оско�
 
 const SITE_OWNERS = ['chesshome', 'marina64'];
 function isOwner() { return !!currentUser && SITE_OWNERS.includes(String(currentUser.username || '').toLowerCase()); }
+// ─── ГЛАВНАЯ ──────────────────────────────────────────────────
+const HOME_PHRASES = [
+  'Пора отправить кого-то в бан!', 'Доска чиста? Сейчас проверим.', 'Читеры сами себя не поймают.',
+  'Ход за администрацией.', 'Конь ходит буквой Г, а модератор куда хочет.', 'Сначала досье, потом молоток.',
+  'Жалобы ждут. Они очень терпеливые.', 'Сегодня отличный день, чтобы никого не забанить зря.',
+  'Кто-то опять подставил ферзя и пошёл ругаться в чат.', 'Власть над шестьюдесятью четырьмя полями в твоих руках.'
+];
+let homeLast = -1;
+function homeGreet() {
+  const h = new Date().getHours();
+  const hello = h < 5 ? 'Не спится' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
+  let i;
+  do { i = Math.floor(Math.random() * HOME_PHRASES.length); } while (i === homeLast);
+  homeLast = i;
+  document.getElementById('hm-hello').textContent = hello + ', ' + currentUser.username;
+  document.getElementById('hm-phrase').textContent = HOME_PHRASES[i];
+}
+async function loadHome() {
+  const sum = document.getElementById('hm-summary'), now = document.getElementById('hm-now');
+  try {
+    const d = await apiGet('/admin/dashboard'), t = d.totals;
+    const todo = [];
+    if (t.openReports) todo.push('жалоб: ' + t.openReports);
+    if (t.openAppeals) todo.push('обращений: ' + t.openAppeals);
+    sum.textContent = todo.length ? 'Ждут разбора ' + todo.join(', ') + '.' : 'Открытых жалоб и обращений нет.';
+    now.replaceChildren(...[['онлайн', d.online], ['новых игроков сегодня', t.newUsersToday], ['партий сегодня', t.gamesToday], ['всего игроков', t.users], ['забанено', t.bannedUsers]].map(([label, value]) => {
+      const el = document.createElement('div'), b = document.createElement('b');
+      b.textContent = value;
+      el.append(b, label);
+      return el;
+    }));
+  } catch (e) { sum.textContent = 'Не удалось загрузить сводку: ' + e.message + '. Открой «Главную» ещё раз.'; }
+}
+function homeGuide() {
+  const items = [
+    ['dashboard', 'Дашборд', 'Графики регистраций и партий, общие цифры.'],
+    ['users', 'Пользователи', 'Найти игрока, выдать роль, VIP, значок, забанить.'],
+    ['reports', 'Жалобы', 'Что прислали игроки. Разбирай новые первыми.'],
+    ['automod', 'Автомодерация', 'То, что система пометила сама. Проверь перед наказанием.'],
+    ['appeals', 'Обращения', 'Письма и апелляции: прочитай и ответь.'],
+    ['chat', 'Чат', 'Общий чат: удалить сообщения, выдать мут.'],
+    ['puzzles', 'Задачи', 'Добавление и правка шахматных задач.'],
+    ['broadcast', 'Сообщения', 'Системное письмо одному игроку или всем.'],
+    ['dms', 'Переписки', 'Просмотр личных сообщений, только для владельцев.'],
+    ['twinks', 'Твинки', 'Похожие аккаунты. Совпадение ещё не доказательство.'],
+    ['cockpit', 'Кабина', 'Живая лента действий и состояние сервера.'],
+    ['logs', 'Логи админов', 'Кто из админов что сделал.']
+  ];
+  document.getElementById('hm-guide').replaceChildren(...items.map(([id, name, text]) => {
+    const el = document.createElement('button'), b = document.createElement('b');
+    b.textContent = name;
+    el.append(b, text);
+    el.onclick = () => switchTab('tab-' + id);
+    return el;
+  }));
+}
+
 async function adminInit() {
   await initHeader();
   if (!currentUser || currentUser.role !== 'admin') {
@@ -506,7 +591,9 @@ async function adminInit() {
   }
   document.getElementById('admin-content').style.display = '';
   if (!isOwner()) lockDmTab();
-  loadDashboard();
+  homeGreet();
+  homeGuide();
+  loadHome();
   loadReportsBadge();
   loadAppealsBadge();
   loadAutomodBadge();
@@ -530,8 +617,9 @@ function lockDmTab() {
 }
 
 function switchTab(tab) {
-  ['tab-dashboard','tab-users','tab-reports','tab-automod','tab-appeals','tab-chat','tab-puzzles','tab-broadcast','tab-dms','tab-twinks','tab-logs','tab-cockpit'].forEach(t => {
+  ['tab-home','tab-dashboard','tab-users','tab-reports','tab-automod','tab-appeals','tab-chat','tab-puzzles','tab-broadcast','tab-dms','tab-twinks','tab-logs','tab-cockpit'].forEach(t => {
     const btn = document.getElementById(t);
+    btn.classList.toggle('on', t === tab);
     const panel = document.getElementById('panel-' + t.replace('tab-',''));
     if (t === tab) {
       btn.style.borderBottomColor = 'var(--accent)';
@@ -545,6 +633,7 @@ function switchTab(tab) {
       if (panel) panel.style.display = 'none';
     }
   });
+  if (tab === 'tab-home') loadHome();
   if (tab === 'tab-dashboard') loadDashboard();
   if (tab === 'tab-users') loadAdminUsers();
   if (tab === 'tab-reports') loadReports('new');
