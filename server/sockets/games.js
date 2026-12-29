@@ -6,6 +6,7 @@ const {
   isUserInGame,
   sendHeadToHead,
   presencePayload,
+  markSocketPresent,
   CLAIM_VICTORY_AFTER_MS,
   rematchPool,
   startGame,
@@ -44,23 +45,29 @@ module.exports = function registerGames(socket) {
     });
     // Присутствие: этот сокет теперь «сидит» в партии; если игрок числился ушедшим —
     // возвращаем его и говорим сопернику; самому присланному — текущий статус соперника.
-    if (!socket._gameIds) socket._gameIds = new Set();
-    socket._gameIds.add(gameId);
-    const myColor  = game.white === socket.username ? 'white' : 'black';
-    const oppColor = myColor === 'white' ? 'black' : 'white';
-    if (game._away && game._away[myColor]) {
-      delete game._away[myColor];
-      const oppSock = findSocketByUsername(game[oppColor]);
-      if (oppSock) oppSock.emit('opponent_presence', { gameId, online: true });
-    }
+    markSocketPresent(socket, gameId, game);
+    const oppColor = game.white === socket.username ? 'black' : 'white';
     socket.emit('opponent_presence', presencePayload(gameId, game, oppColor));
     sendHeadToHead(game, socket);   // счёт личных встреч для плашки под доской
+  });
+
+  // Клиент открыл доску этой партии (после game_start). Без этого игрок, пришедший
+  // на доску со страницы турнира, так и числился бы «вышедшим».
+  socket.on('game_present', ({ gameId } = {}) => {
+    if (!socket.username || typeof gameId !== 'string') return;
+    const game = activeGames.get(gameId);
+    if (!game || (game.white !== socket.username && game.black !== socket.username)) return;
+    markSocketPresent(socket, gameId, game);
+    const oppColor = game.white === socket.username ? 'black' : 'white';
+    socket.emit('opponent_presence', presencePayload(gameId, game, oppColor));
   });
 
   socket.on('make_move', async ({ gameId, move }) => {
     if (!socket.username) return;
     const game = activeGames.get(gameId);
     if (!game) { socket.emit('error', 'Партия не найдена (возможно, уже завершилась)'); return; }
+    // Кто присылает ход своей партии — тот точно в игре (страховка от ложного «вышел»).
+    markSocketPresent(socket, gameId, game);
     if (typeof move !== 'object' || move === null || typeof move.from !== 'number' || typeof move.to !== 'number'
         || move.from < 0 || move.from > 63 || move.to < 0 || move.to > 63) {
       socket.emit('move_rejected', { gameId, reason: 'invalid' });

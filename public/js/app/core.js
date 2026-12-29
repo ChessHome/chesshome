@@ -256,6 +256,7 @@ function connectSocket() {
       _pendingTournamentGame = null;
       toast(`⚔️ Турнирная партия! Вы ${data.color === 'white' ? 'белые ♙' : 'чёрные ♟'}`, 'success');
       startGameUI(data);
+      socket.emit('game_present', { gameId: data.gameId });
       // После старта — показываем кнопку возврата в турнир
       setTimeout(() => showTournamentReturnBanner(data.tournamentId, data.tournamentName, data.isInterclub), 300);
     } else {
@@ -263,6 +264,7 @@ function connectSocket() {
       const kind = data.rated === false ? ' (товарищеская)' : '';
       toast(`Игра! Вы ${data.color === 'white' ? 'белые ♙' : 'чёрные ♟'}${kind}`, 'success');
       startGameUI(data);
+      socket.emit('game_present', { gameId: data.gameId });
     }
   });
   socket.on('opponent_move', (data) => chessBoard.applyOpponentMove(data.move, data.whiteTime, data.blackTime));

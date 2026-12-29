@@ -93,6 +93,21 @@ function markUserInGame(username, gameId) {
   }
 }
 
+// Этот сокет сейчас «сидит» в партии: помечаем его и, если игрок числился
+// ушедшим, снимаем отметку и сообщаем сопернику, что он в игре.
+function markSocketPresent(socket, gameId, game) {
+  const color = game.white === socket.username ? 'white' : game.black === socket.username ? 'black' : null;
+  if (!color) return;
+  if (!socket._gameIds) socket._gameIds = new Set();
+  socket._gameIds.add(gameId);
+  if (game._away && game._away[color]) {
+    delete game._away[color];
+    const core = require('../core');
+    const opp = core.findSocketByUsername(color === 'white' ? game.black : game.white);
+    if (opp) opp.emit('opponent_presence', { gameId, online: true });
+  }
+}
+
 function presencePayload(gameId, game, color) {
   const since = game._away && game._away[color];
   if (!since) return { gameId, online: true };
@@ -688,6 +703,7 @@ Object.assign(module.exports, {
   isUserInGame,
   sendHeadToHead,
   markUserInGame,
+  markSocketPresent,
   onSocketDisconnect,
   presencePayload,
   CLAIM_VICTORY_AFTER_MS,
